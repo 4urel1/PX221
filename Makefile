@@ -1,7 +1,7 @@
 all: perceptron
 
 perceptron: main.o dataset.o perceptron.o
-	gcc -Wall -Wextra main.o dataset.o perceptron.o -o perceptron
+	gcc -Wall -Wextra main.o dataset.o perceptron.o -o perceptron -lm
 
 main.o: src/main.c include/dataset.h include/perceptron.h
 	gcc -Wall -Wextra -Iinclude -c src/main.c -o main.o
