@@ -51,8 +51,12 @@ int main(void)
     }
     printf("\n");
 
-    /* 6. Verification sur les 5 premiers exemples et calcul du taux de reussite */
-    printf("\nApercu sur 5 exemples (apres melange) :\n");
+    /* 6. Verification sur les 5 premiers exemples et calcul du taux de reussite + appel de la fonction accuracy */
+    int corrects = 0;
+    printf("accuracy (fonction) = %.4f\n", accuracy(p, d));
+    printf("accuracy (boucle)   = %.4f\n", (double)corrects / d->n);
+
+     printf("\nApercu sur 5 exemples (apres melange) :\n");
     for (int i = 0; i < 5 && i < d->n; i++)
     {
         double pred = perceptron_prediction(p, d->X[i]);
@@ -60,8 +64,6 @@ int main(void)
         printf("Exemple %d : pred = %.4f (classe %d) | reel = %d\n",
                i, pred, classe, d->labels[i]);
     }
-
-    int corrects = 0;
     for (int i = 0; i < d->n; i++)
     {
         double pred = perceptron_prediction(p, d->X[i]);
