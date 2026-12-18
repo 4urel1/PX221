@@ -130,8 +130,6 @@ rewind(fichier);
         fclose(fichier);
         return NULL;
     }
-
-/* Point 4 : Allouer le Dataset */
     Dataset *d = dataset_create(n, dim);
     if (d == NULL)
     {
@@ -139,7 +137,6 @@ rewind(fichier);
         return NULL;
     }
 
-    /* Point 5 : Remplir le Dataset ligne par ligne */
     rewind(fichier);
 
     for (int ligne = 0; ligne < n; ligne = ligne + 1)
@@ -209,5 +206,131 @@ void dataset_melanger(Dataset *d)
         d->labels[i] = d->labels[j];
         d->labels[j] = tmp_label;
 
+    }
+}
+
+int dataset_split(Dataset *d, double ratio, Dataset **train, Dataset **test)
+{
+    if (d == NULL || train == NULL || test == NULL || ratio <= 0.0 || ratio >= 1.0)
+    {
+        return -1;
+    }
+
+    int n_train = (int)(d->n * ratio);
+    int n_test = d->n - n_train;
+
+    if (n_train <= 0 || n_test <= 0)
+    {
+        return -1;
+    }
+
+    Dataset *tr = dataset_create(n_train, d->dim);
+    if (tr == NULL)
+    {
+        return -1;
+    }
+
+    Dataset *te = dataset_create(n_test, d->dim);
+    if (te == NULL)
+    {
+        dataset_free(tr);
+        return -1;
+    }
+    for (int i = 0; i < n_train; i++)
+    {
+        tr->labels[i] = d->labels[i];
+        for (int j = 0; j < d->dim; j++)
+        {
+            tr->X[i][j] = d->X[i][j];
+        }
+    }
+    for (int i = 0; i < n_test; i++)
+    {
+        te->labels[i] = d->labels[n_train + i];
+        for (int j = 0; j < d->dim; j++)
+        {
+            te->X[i][j] = d->X[n_train + i][j];
+        }
+    }
+
+    *train = tr;
+    *test = te;
+
+    return 0;
+}
+
+
+void liberation_parametres_normalisation(Normalisation *n)
+{
+    if (n==NULL)
+    {
+        return;
+    }
+    free(n->min);
+    free(n->max);
+    free(n);
+}
+
+Normalisation *calcul_parametres(Dataset *d)
+{
+    if (d == NULL || d->n <= 0 || d->dim <= 0)
+    {
+        return NULL;
+    }
+    Normalisation *n = malloc(sizeof(Normalisation));
+    if (n==NULL)
+    {
+        return NULL;
+    }
+    n->dim = d->dim;
+    n->min = malloc(d->dim*sizeof(double));
+    n->max = malloc(d->dim*sizeof(double));
+     if (n->min == NULL || n->max == NULL)
+    {
+        liberation_parametres_normalisation(n);
+        return NULL;
+    }
+
+    for(int j=0; j<=d->dim-1; j++)
+    {
+        n->min[j]=d->X[0][j]; 
+        n->max[j]=d->X[0][j];
+        for(int i=1; i<=d->n-1; i++)
+        {
+            if(d->X[i][j]<n->min[j])
+            {
+               n->min[j]=d->X[i][j];
+            }
+
+            if(d->X[i][j]>n->max[j])
+            {
+                n->max[j]=d->X[i][j];
+            }
+        }
+    }
+    return n;
+}
+
+
+void application_en_place(Dataset *d, Normalisation *n)
+{
+    if (d==NULL || n==NULL || d->dim != n->dim)
+    {
+        return;
+    }
+    for(int j=0; j<=d->dim-1; j++)
+    {
+        double ecart= n->max[j] - n->min[j];
+        for (int i=0; i<=d->n-1; i++)
+        {
+            if(ecart == 0.0)
+            {
+                d->X[i][j]=0.0;
+            }
+            else
+            {
+                d->X[i][j] = (d->X[i][j] - n->min[j]) /ecart;
+            }
+        }
     }
 }
